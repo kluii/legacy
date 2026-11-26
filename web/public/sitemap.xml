@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Replace https://klui.example.com with KLUI_BASE_URL at deploy time. Board links are never listed. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://klui.example.com/</loc>
+  </url>
+  <url>
+    <loc>https://klui.example.com/legal</loc>
+  </url>
+  <url>
+    <loc>https://klui.example.com/legal/mentions-legales</loc>
+  </url>
+  <url>
+    <loc>https://klui.example.com/legal/confidentialite</loc>
+  </url>
+  <url>
+    <loc>https://klui.example.com/legal/cgu</loc>
+  </url>
+</urlset>

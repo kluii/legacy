@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+package-lock.json
+server/prisma/migrations
+web/src/index.css
+web/src/pages/landing/landing.css

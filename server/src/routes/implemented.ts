@@ -1,0 +1,67 @@
+/**
+ * Routes that have a real implementation. The contract safety net
+ * (contract-stubs.ts) skips these; everything else answers 501.
+ * Keys are "METHOD /api/v1/path" with Fastify-style :params.
+ * Adding a route means editing BOTH contracts/routes.ts AND this set — never one.
+ */
+export const IMPLEMENTED_ROUTES = new Set<string>([
+  'POST /api/v1/auth/signup',
+  'POST /api/v1/auth/login',
+  'POST /api/v1/auth/logout',
+  'POST /api/v1/auth/password-reset/request',
+  'POST /api/v1/auth/password-reset/confirm',
+  'GET /api/v1/auth/github',
+  'GET /api/v1/auth/github/callback',
+  'GET /api/v1/me',
+  'PATCH /api/v1/me',
+  'GET /api/v1/instance',
+  'POST /api/v1/me/key/regenerate',
+  'DELETE /api/v1/me/key',
+  'GET /api/v1/me/digest',
+  'PATCH /api/v1/me/digest',
+  'POST /api/v1/me/digest/test',
+  'GET /api/v1/boards',
+  'POST /api/v1/boards',
+  'PUT /api/v1/boards/:id/meta',
+  'PUT /api/v1/boards/:id/share',
+  'PUT /api/v1/boards/:id/members',
+  'GET /api/v1/boards/:id/connections',
+  'PUT /api/v1/boards/:id/connections/:user_id',
+  'DELETE /api/v1/boards/:id/connections/:user_id',
+  'GET /api/v1/boards/:id/state',
+  'GET /api/v1/boards/:id/tags',
+  'PUT /api/v1/boards/:id/tags',
+  'POST /api/v1/boards/:id/columns',
+  'PATCH /api/v1/columns/:column_id',
+  'DELETE /api/v1/columns/:column_id',
+  'POST /api/v1/boards/:id/cards',
+  'GET /api/v1/boards/:id/cards',
+  'POST /api/v1/boards/:id/cards/bulk',
+  'PATCH /api/v1/cards/:card_id',
+  'POST /api/v1/cards/:card_id/move',
+  'DELETE /api/v1/cards/:card_id',
+  'GET /api/v1/cards/:card_id/comments',
+  'POST /api/v1/cards/:card_id/comments',
+  'DELETE /api/v1/comments/:comment_id',
+  'GET /api/v1/boards/:id/events',
+  'GET /api/v1/boards/:id/export.md',
+  'GET /api/v1/boards/:id/export.json',
+  'POST /api/v1/boards/import/klui',
+  'POST /api/v1/boards/import/trello/preview',
+  'POST /api/v1/boards/import/trello',
+  'POST /api/v1/boards/:id/archive',
+  'POST /api/v1/boards/:id/restore',
+  'DELETE /api/v1/boards/:id',
+  'GET /api/v1/boards/:id/keys',
+  'POST /api/v1/boards/:id/keys',
+  'DELETE /api/v1/boards/:id/keys/:key_id',
+  'PUT /api/v1/boards/:id/webhook',
+  'GET /api/v1/boards/:id/webhook',
+  'DELETE /api/v1/boards/:id/webhook',
+  'GET /api/v1/admin/users',
+  'POST /api/v1/admin/users/:id/password-reset',
+]);
+
+export function routeKey(method: string, path: string): string {
+  return `${method.toUpperCase()} /api/v1${path}`;
+}

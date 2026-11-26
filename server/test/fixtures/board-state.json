@@ -1,0 +1,32 @@
+{
+  "state": [
+    "archive_after_days",
+    "archive_at",
+    "archived",
+    "archived_at",
+    "cards",
+    "columns",
+    "id",
+    "level",
+    "member_names",
+    "name",
+    "share_mode",
+    "share_url",
+    "tag_colors"
+  ],
+  "column": ["id", "name", "position"],
+  "card": [
+    "assignee",
+    "column_id",
+    "created_at",
+    "description",
+    "done",
+    "due_at",
+    "id",
+    "position",
+    "tags",
+    "title",
+    "updated_at"
+  ],
+  "member": ["name", "position"]
+}

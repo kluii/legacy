@@ -1,0 +1,1088 @@
+/* Dovetail design language, scoped to the landing page. */
+#main:has(.kl) {
+  max-width: none;
+  padding: 0;
+}
+
+body:has(.kl) {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+
+html:has(.kl) {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.kl) {
+    scroll-behavior: auto;
+  }
+}
+
+body:has(.kl) header:not(.kl-nav) {
+  display: none;
+}
+
+body:has(.kl) footer {
+  border-top: 0;
+  background: #0a0a0a;
+  color: #a7a7a7;
+  padding-block: 24px;
+}
+
+body:has(.kl) footer a {
+  color: #ffffff;
+}
+
+.kl {
+  --kl-canvas: #0a0a0a;
+  --kl-card: #141414;
+  --kl-elevated: #1e1e1e;
+  --kl-line: #313131;
+  --kl-line-strong: #454545;
+  --kl-ash: #a7a7a7;
+  --kl-mist: #7c7c7c;
+  --kl-bone: #ffffff;
+  --kl-indigo: #6798ff;
+  --kl-font: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --kl-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; /* taste-skill-ignore: Dovetail mono eyebrow */
+  --kl-display: clamp(2.5rem, 4.45vw, 4rem);
+  --kl-display-sm: clamp(2.25rem, 3.9vw, 3.5rem);
+  --kl-heading: clamp(2rem, 3vw, 2.5rem);
+  --kl-lead: 1rem;
+  --kl-body: 1rem;
+  --kl-caption: 0.875rem;
+  --kl-gap: 80px;
+  --kl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background: var(--kl-canvas);
+  color: var(--kl-bone);
+  font-family: var(--kl-font);
+  font-size: var(--kl-body);
+  font-feature-settings: "liga" on, "tnum" on;
+  line-height: 1.5;
+}
+
+.kl *,
+.kl *::before,
+.kl *::after {
+  box-sizing: border-box;
+}
+
+.kl :where(h1, h2, h3, p, ul, ol, pre) {
+  margin: 0;
+}
+
+.kl :where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+.kl button,
+.kl input {
+  font: inherit;
+}
+
+.kl a {
+  color: inherit;
+}
+
+.kl ::selection {
+  background: var(--kl-bone);
+  color: var(--kl-canvas);
+}
+
+.kl :focus-visible {
+  outline: 2px solid var(--kl-indigo);
+  outline-offset: 3px;
+}
+
+/*
+ * Ascii dot-matrix background (Will, 2026-10-27): the old Dovetail blueprint
+ * lines are replaced with a monochrome ascii field — one faint `·` glyph per
+ * cell, drawn as an inline SVG data URI so there is no image request and the
+ * tone stays pure b&w. `+` marks every 4th intersection to read as a plot.
+ */
+.kl::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Ctext x='24' y='27' text-anchor='middle' font-family='ui-monospace,SFMono-Regular,Menlo,monospace' font-size='13' fill='%238c8c8c'%3E%C2%B7%3C/text%3E%3C/svg%3E");
+  background-size: 48px 48px;
+}
+
+.kl::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 192 192'%3E%3Ctext x='2' y='21' text-anchor='start' font-family='ui-monospace,SFMono-Regular,Menlo,monospace' font-size='15' fill='%23a7a7a7'%3E%2B%3C/text%3E%3C/svg%3E");
+  background-size: 192px 192px;
+}
+
+.kl > * {
+  position: relative;
+  z-index: 1;
+}
+
+.kl-wrap {
+  width: min(100% - 48px, 1360px);
+  margin-inline: auto;
+}
+
+/* Navigation */
+.kl-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--kl-canvas);
+}
+
+.kl-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 64px;
+}
+
+.kl-wordmark {
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.kl-wordmark:focus-visible {
+  outline: 2px solid var(--kl-indigo);
+  outline-offset: 4px;
+}
+
+.kl-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.kl-nav-pill {
+  padding: 8px 14px;
+  border-radius: 9999px;
+  color: var(--kl-ash);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.kl-nav-pill:hover,
+.kl-nav-pill:focus-visible {
+  background: var(--kl-card);
+  color: var(--kl-bone);
+}
+
+.kl-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.kl-locale {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.kl-locale button {
+  padding: 4px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kl-mist);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.kl-locale button.is-on {
+  color: var(--kl-bone);
+}
+
+/* The theme button is shared with the app shell (components/ThemeMenu), so it
+   brings its own tokens; the landing only has to place it. */
+.kl-nav-actions > button[aria-label] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kl-ash);
+  cursor: pointer;
+}
+
+.kl-nav-actions > button[aria-label]:hover {
+  background: var(--kl-elevated);
+  color: var(--kl-bone);
+}
+
+.kl-nav-login {
+  color: var(--kl-ash);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.kl-nav-login:hover {
+  color: var(--kl-bone);
+}
+
+.kl-nav-cta-short {
+  display: none;
+}
+
+/* Buttons */
+.kl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--kl-font);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--kl-ease),
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.kl-btn--primary,
+.kl a.kl-btn--primary {
+  background: var(--kl-bone);
+  color: var(--kl-canvas);
+}
+
+.kl-btn--primary:hover {
+  background: #d8d8d8;
+}
+
+.kl-btn--ghost {
+  border: 1px solid var(--kl-line-strong); /* taste-skill-ignore: Dovetail ghost button hairline */
+  background: transparent;
+  color: var(--kl-bone);
+}
+
+.kl-btn--ghost:hover {
+  background: var(--kl-elevated);
+}
+
+.kl-btn:active {
+  transform: translateY(1px);
+}
+
+.kl-display {
+  max-width: 13ch;
+  color: var(--kl-bone);
+  font-size: var(--kl-display);
+  font-weight: 500;
+  line-height: 1.13;
+  letter-spacing: -2.3px;
+  text-wrap: balance;
+}
+
+.kl-h2 {
+  max-width: 15ch;
+  color: var(--kl-bone);
+  font-size: var(--kl-heading);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.84px;
+  text-wrap: balance;
+}
+
+.kl-body {
+  max-width: 46ch;
+  margin-top: 24px;
+  color: var(--kl-ash);
+  font-size: 1rem;
+  line-height: 1.57;
+  letter-spacing: -0.25px;
+  text-wrap: pretty;
+}
+
+.kl-hero-sub {
+  max-width: 480px;
+  margin-top: 24px;
+  color: var(--kl-ash);
+  font-size: var(--kl-lead);
+  line-height: 1.5;
+  letter-spacing: -0.25px;
+  text-wrap: pretty;
+}
+
+/* Hero */
+.kl-hero {
+  padding-block: 64px 80px;
+}
+
+.kl-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.kl-hero-copy {
+  min-width: 0;
+}
+
+.kl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+.kl-join-wrap {
+  max-width: 480px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--kl-elevated); /* taste-skill-ignore: form/hero hairline separator */
+}
+
+.kl-join {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kl-join-label {
+  color: var(--kl-ash);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.kl-join-row {
+  display: flex;
+  gap: 8px;
+}
+
+.kl-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--kl-line); /* taste-skill-ignore: real form field */
+  border-radius: 8px;
+  background: var(--kl-card);
+  color: var(--kl-bone);
+  font-size: 1rem;
+}
+
+.kl-input::placeholder {
+  color: var(--kl-mist);
+}
+
+.kl-join-submit {
+  flex: 0 0 auto;
+}
+
+.kl-note,
+.kl-error {
+  color: var(--kl-ash);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.kl-error {
+  color: var(--kl-bone);
+}
+
+.kl-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kl-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.kl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--kl-line); /* taste-skill-ignore: Dovetail status hairline */
+  border-radius: 4px;
+  color: var(--kl-ash);
+  font-family: var(--kl-mono); /* taste-skill-ignore: metadata stamp */
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+/* Section frame */
+.kl-section {
+  padding-block: var(--kl-gap);
+  scroll-margin-top: 80px;
+}
+
+.kl-solid {
+  background: var(--kl-canvas);
+}
+
+.kl-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 64px;
+  align-items: center;
+}
+
+.kl-split--visual-first .kl-visual {
+  order: -1;
+}
+
+.kl-copy {
+  min-width: 0;
+}
+
+.kl-visual {
+  min-width: 0;
+}
+
+.kl-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.kl-facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--kl-bone);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.kl-facts svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--kl-indigo);
+}
+
+/* Stats */
+.kl-stats {
+  border-block: 1px solid var(--kl-elevated); /* taste-skill-ignore: Dovetail section hairline */
+}
+
+/* Share card */
+.kl-host-card {
+  width: 100%;
+  padding: 24px;
+  border: 1px solid var(--kl-elevated); /* taste-skill-ignore: Dovetail card hairline */
+  border-radius: 8px;
+  background: var(--kl-card);
+}
+
+.kl-ui-note {
+  margin-top: 16px;
+  color: var(--kl-ash);
+  font-size: 0.75rem;
+}
+
+/* Code cards */
+.kl-host-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.kl-code-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--kl-elevated); /* taste-skill-ignore: panel header hairline */
+  background: var(--kl-elevated);
+}
+
+.kl-code-block {
+  margin: 16px;
+  overflow-x: auto;
+  padding: 16px;
+  border-radius: 6px;
+  background: var(--kl-canvas);
+  color: var(--kl-bone);
+  font-family: var(--kl-mono); /* taste-skill-ignore: real code block */
+  font-size: 0.75rem;
+  line-height: 1.65;
+}
+
+.kl-code-block code {
+  font-family: inherit;
+  white-space: pre;
+}
+
+.kl-code-block--wrap code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.kl-code-dim {
+  color: var(--kl-mist);
+}
+
+.kl-code-prompt {
+  color: var(--kl-ash);
+}
+
+.kl-host-card > .kl-ui-note {
+  margin: 16px;
+}
+
+.kl-host-output {
+  margin: 0 16px 0;
+  color: var(--kl-ash);
+  font-family: var(--kl-mono); /* taste-skill-ignore: terminal output */
+  font-size: 0.75rem;
+}
+
+/* Final CTA */
+.kl-final {
+  padding-block: 80px 96px;
+}
+
+.kl-final-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 48px;
+  align-items: center;
+  padding: 48px;
+  border: 1px solid var(--kl-elevated); /* taste-skill-ignore: Dovetail card hairline */
+  border-radius: 8px;
+  background: var(--kl-card);
+}
+
+.kl-final-copy .kl-h2 {
+  max-width: 18ch;
+  font-size: var(--kl-display-sm);
+  letter-spacing: -1.74px;
+}
+
+.kl-final-copy .kl-body {
+  max-width: 44ch;
+  margin-top: 16px;
+}
+
+.kl-final-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 220px;
+}
+
+.kl-final-actions .kl-ui-note {
+  max-width: 24ch;
+  margin-top: 8px;
+  text-align: center;
+}
+
+/* Motion */
+.kl-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .klui-js .kl-load {
+    opacity: 0;
+    transform: translateY(16px);
+    animation: kl-rise 600ms var(--kl-ease) forwards;
+    animation-delay: var(--kl-delay, 0ms);
+  }
+
+  .klui-js .kl-reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 620ms var(--kl-ease),
+      transform 620ms var(--kl-ease);
+    transition-delay: var(--kl-delay, 0ms);
+  }
+
+  .klui-js .kl-reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-btn,.kl-nav-pill,.kl-reveal {
+    transition: none;
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+
+  .klui-js .kl-load {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}
+
+@keyframes kl-rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Responsive */
+@media (max-width: 1080px) {
+  .kl-hero-grid,
+  .kl-split {
+    gap: 40px;
+  }
+
+  .kl-final-card {
+    padding: 40px;
+  }
+}
+
+@media (max-width: 900px) {
+  .kl-nav-links {
+    display: none;
+  }
+
+  .kl-nav-cta-full {
+    display: none;
+  }
+
+  .kl-nav-cta-short {
+    display: inline;
+  }
+
+  .kl-hero {
+    padding-block: 48px 64px;
+  }
+
+  .kl-hero-grid,
+  .kl-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kl-hero-visual {
+    max-width: 640px;
+  }
+
+  .kl-split--visual-first .kl-visual {
+    order: 0;
+  }
+
+  .kl-final-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .kl-final-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .kl-final-actions .kl-ui-note {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+@media (max-width: 700px) {
+  .kl-wrap {
+    width: min(100% - 32px, 1200px);
+  }
+
+  .kl {
+    --kl-gap: 56px;
+    --kl-display: clamp(2.5rem, 9.6vw, 3.5rem);
+  }
+
+  .kl-nav-inner {
+    min-height: 56px;
+    gap: 10px;
+  }
+
+  .kl-nav-actions {
+    gap: 10px;
+  }
+
+  .kl-locale {
+    display: none;
+  }
+
+  /* The theme button is shared with the app shell (components/ThemeMenu), so it
+   brings its own tokens; the landing only has to place it. */
+.kl-nav-actions > button[aria-label] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kl-ash);
+  cursor: pointer;
+}
+
+.kl-nav-actions > button[aria-label]:hover {
+  background: var(--kl-elevated);
+  color: var(--kl-bone);
+}
+
+.kl-nav-login {
+    font-size: 0.8125rem;
+  }
+
+  .kl-nav-cta {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+
+  .kl-hero {
+    padding-block: 40px 56px;
+  }
+
+  .kl-hero-grid {
+    gap: 40px;
+  }
+
+  .kl-display {
+    max-width: 100%;
+    letter-spacing: -1.4px;
+  }
+
+  .kl-h2 {
+    letter-spacing: -0.6px;
+  }
+
+  .kl-join-row {
+    flex-direction: column;
+  }
+
+  .kl-join-submit {
+    width: 100%;
+  }
+
+  .kl-stats {
+    border-block: 0;
+  }
+
+  .kl-section {
+    scroll-margin-top: 64px;
+  }
+
+  .kl-final {
+    padding-block: 56px 64px;
+  }
+
+  .kl-final-card {
+    padding: 24px;
+  }
+
+  .kl-final-copy .kl-h2 {
+    font-size: 2rem;
+    letter-spacing: -0.84px;
+  }
+
+  .kl-final-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kl-final-actions .kl-ui-note {
+    text-align: center;
+  }
+}
+
+@media (max-width: 440px) {
+  .kl-nav-cta {
+    margin-left: auto;
+  }
+
+  .kl-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kl-actions .kl-btn {
+    width: 100%;
+  }
+}
+
+/* Real product captures */
+.kl-shot-figure {
+  margin: 0;
+}
+
+.kl-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--kl-elevated); /* taste-skill-ignore: real product screenshot frame */
+  border-radius: 8px;
+  background: var(--kl-card);
+}
+
+/* ascii placeholder while a capture streams in (Will, 2026-10-27) */
+.kl-shot-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--kl-card);
+}
+
+.kl-shot-box .kl-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 260ms ease-in;
+}
+
+.kl-shot-box .kl-shot--loaded {
+  opacity: 1;
+}
+
+.kl-shot-loader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--kl-card);
+}
+
+.kl-shot-scan {
+  margin: 0;
+  font-family: var(--kl-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--kl-ash);
+  letter-spacing: 0.1em;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-shot-scan {
+    animation: none;
+  }
+}
+
+.kl-shot-caption {
+  margin-top: 10px;
+  color: var(--kl-ash);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* Quiet figures line */
+.kl-stats {
+  padding-block: 40px;
+  background: #0f0f0f;
+}
+
+.kl-stats-ledger {
+  display: grid;
+  grid-template-columns: minmax(0, 0.55fr) minmax(0, 1.45fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.kl-stats-title {
+  max-width: 16ch;
+  color: var(--kl-bone);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.2px;
+}
+
+.kl-ledger {
+  margin: 0;
+}
+
+.kl-ledger-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.4fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 1px solid var(--kl-line); /* taste-skill-ignore: Dovetail ledger rule */
+}
+
+.kl-ledger-row:last-child {
+  border-bottom: 1px solid var(--kl-line); /* taste-skill-ignore: Dovetail ledger rule */
+}
+
+.kl-ledger-row dt {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.kl-ledger-value {
+  color: var(--kl-bone);
+  font-family: var(--kl-mono); /* taste-skill-ignore: Dovetail mono ledger figure */
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
+}
+
+.kl-ledger-label {
+  color: var(--kl-ash);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.kl-ledger-row dd {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--kl-ash);
+  font-size: 1rem;
+  line-height: 1.55;
+  letter-spacing: -0.2px;
+}
+
+/* De-emphasised lifecycle note */
+.kl-life-note {
+  padding-block: 56px;
+  background: #0f0f0f;
+}
+
+.kl-life-note-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.kl-life-note .kl-body {
+  max-width: 62ch;
+  margin-top: 0;
+}
+
+.kl-life-note .kl-note {
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .kl-stats-ledger,
+  .kl-life-note-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .kl-life-note .kl-body {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .kl-stats {
+    padding-block: 32px;
+  }
+
+  .kl-ledger-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+/* ── Stats: H status-bar (client pick) ─────────────────────── */
+.kl-thin2-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.5fr) minmax(0, 2fr);
+  min-height: 88px;
+}
+
+.kl-thin2-title {
+  margin: 0;
+  align-self: center;
+  color: var(--kl-ash);
+  font-family: var(--kl-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.85px;
+  text-transform: uppercase;
+}
+
+.kl-thin2-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-self: stretch;
+  margin: 0;
+}
+
+.kl-thin2-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-left: 1px solid var(--kl-elevated);
+  padding: 22px 0 22px 28px;
+}
+
+.kl-thin2-value {
+  margin: 0;
+  color: var(--kl-bone);
+  font-family: var(--kl-mono);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+}
+
+.kl-thin2-label { color: var(--kl-ash); font-size: 0.8125rem; line-height: 1.35; }
+
+@media (max-width: 900px) {
+  .kl-thin2-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
+  .kl-thin2-title {
+    align-self: start;
+  }
+
+  .kl-thin2-cells {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kl-thin2-cell {
+    border-left: 0;
+    border-top: 1px solid var(--kl-elevated);
+    padding: 12px 0;
+    align-items: baseline;
+  }
+}

@@ -1,0 +1,62 @@
+# CI — Gates A (build), B (lint + format), C (tests). Mirrors the local gate
+# commands in AGENTS.md exactly; the server suite needs a real Postgres (service
+# container below, migrations run by the suite's global setup).
+name: ci
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Gate B (repo) — lint (web) + format (whole repo)
+        run: |
+          npm run lint -w web
+          npm run format:check
+      - name: Gate A (web) — typecheck + build
+        run: npm run build -w web
+      - name: Gate C (web) — vitest
+        run: npm run test -w web
+
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: klui
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: klui
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U klui -d klui"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://klui:ci-only-password@localhost:5432/klui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Gate B (server half) — lint
+        run: npm run lint -w server
+      - name: Gate A (server) — prisma generate + compile
+        run: |
+          npm run prisma:generate -w server
+          npm run build -w server
+      - name: Gate C (server) — vitest against the service Postgres
+        run: npm run test -w server

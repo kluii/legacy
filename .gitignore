@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.local
+*.local
+*.db
+*.sqlite
+data/
+.DS_Store
+*.log
+playwright-report/
+test-results/
+*.tsbuildinfo
+.vite/
+# design-taste inspector output
+.taste-skill/

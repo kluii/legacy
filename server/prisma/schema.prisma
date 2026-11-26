@@ -1,0 +1,295 @@
+// Klui data model per docs/02 §3 (frozen design). Prisma is the only SQL surface.
+// Rank strategy: integer `position` with 1024 gaps; renumber a column on gap
+// exhaustion (docs/02 §3 "Rank strategy", helper lives in src/lib/rank.ts).
+//
+// Caps per board (docs/02 §6, enforced app-level, NOT in schema):
+//   5,000 cards · 30 columns · 200 member names · 500 connections.
+//   Beyond a cap the API refuses with 409 {error:"cap_reached", hint:"…"}.
+// Secrets: share_token_hash and account key_hash are SHA-256 of the plaintext
+// token; plaintext is shown once in the API response, never stored (docs/01 §4.7).
+// Absolute UTC timestamptz for archive dates (docs/01 §2).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ro | rw — used both for share-link mode and for connection level.
+enum ShareMode {
+  ro
+  rw
+}
+
+model User {
+  id                String   @id @default(uuid()) // UUID v4
+  username          String   @unique
+  // email UNIQUE (docs/01 §4.7); NULL for OAuth accounts pending completion (needs_email).
+  email             String?  @unique
+  // NULL = OAuth-only account (docs/02 §3). argon2id hash when set (docs/01 §4.7).
+  password_hash     String?
+  github_id         Int?     @unique
+  // First registered account ever = instance admin. Never reaches board content.
+  is_instance_admin Boolean  @default(false)
+  // Bump on every successful password reset/change: sessions issued BEFORE this
+  // instant are rejected in plugins/auth.ts (a stolen session must not survive
+  // a password change). NULL = never changed (all sessions valid until expiry).
+  password_changed_at DateTime?
+  created_at        DateTime @default(now())
+
+  boards      Board[]
+  connections Connection[]
+  accountKeys AccountKey[]
+  boardKeys   BoardKey[]
+  digestPref  DigestPref?
+  passwordResetTokens PasswordResetToken[]
+
+  @@map("users")
+}
+
+// Single-use password reset token (Phase 4): plaintext goes out by email only,
+// the row holds the SHA-256 hash. Default expiry one hour; used_at set once the
+// reset completes — a replayed or expired token is a plain 400.
+model PasswordResetToken {
+  id         String    @id @default(uuid())
+  user_id    String
+  token_hash String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime  @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("password_reset_tokens")
+}
+
+model Board {
+  id                        String    @id @default(uuid()) // UUID v4 (anti-enumeration)
+  name                      String
+  owner_id                  String
+  owner                     User      @relation(fields: [owner_id], references: [id]) //, onDelete: no cascade — User purge not a v1 concept
+  // NULL = "Never" (docs/01 §2). Presets 10/20/30 compute now+Nd at set time.
+  archive_after_days        Int?
+  // Absolute UTC instant the board auto-archives.
+  archive_at                DateTime?
+  archived_at               DateTime?
+  // SHA-256 share token hash; the plaintext token lives only in the share URL.
+  // One share link per board; regenerate rotates the token (share_version++).
+  share_token_hash          String    @unique
+  // Previous token hash after a regenerate — lets the API answer "link was regenerated".
+  previous_share_token_hash String?   @unique
+  share_mode                ShareMode @default(rw)
+  share_version             Int       @default(1)
+  // Board-scoped tag palette: {"<tag name>": "<#hex>"} (docs/01 §4.2, round-1).
+  // Tags used on cards without an entry get a deterministic hash-derived color.
+  tag_colors                Json      @default("{}")
+  created_at                DateTime  @default(now())
+
+  columns     Column[]
+  cards       Card[]
+  memberNames MemberName[]
+  connections Connection[]
+  events      Event[]
+  boardKeys   BoardKey[]
+  webhook     BoardWebhook?
+
+  @@index([owner_id])
+  @@map("boards")
+}
+
+// Outbound webhook (wave 2): exactly ONE per board, creator-managed. Delivery is
+// best-effort and async; last_status/last_delivery_at make failures visible.
+model BoardWebhook {
+  id               String    @id @default(uuid())
+  board_id         String    @unique
+  url              String    @db.VarChar(2048)
+  last_delivery_at DateTime?
+  last_status      Int?
+  created_at       DateTime  @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@map("board_webhooks")
+}
+
+// Creator-managed assignee list (docs/01 §4.4). Names are the ONLY valid
+// card assignees; max 200 per board (cap enforced app-level).
+model MemberName {
+  board_id String
+  name     String
+  // position = display/insert order; PUT /boards/{id}/members replaces the list.
+  position Int
+  board    Board  @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@id([board_id, name]) // name unique per board
+  @@index([board_id, position])
+  @@map("member_names")
+}
+
+model Column {
+  id       String @id @default(uuid())
+  board_id String
+  // Names UNIQUE per board — by-name addressing must stay unambiguous for agents
+  // (docs/01 §4.1, docs/03); rename/delete last column guarded app-level.
+  name     String
+  position Int
+  board    Board  @relation(fields: [board_id], references: [id], onDelete: Cascade)
+  cards    Card[]
+
+  @@unique([board_id, name]) // duplicate name → 409 {error:"conflict", hint:"column names must be unique on a board"}
+  @@index([board_id, position])
+  @@map("columns")
+}
+
+model Card {
+  id          String    @id @default(uuid())
+  board_id    String
+  column_id   String
+  title       String
+  description String? // plain multiline text; rendered as text, no md parser v1
+  // Must match a MemberName of the board at write time (app-enforced, docs/01 §4.2).
+  assignee    String?
+  // Multiple board-scoped tags per card (round-1, docs/01 §4.2). Case kept as
+  // input, deduped, max 8 — enforced app-level.
+  tags        String[]  @default([])
+  // Optional deadline: plain calendar date stored at UTC midnight (docs/01 §4.2).
+  due_at      DateTime?
+  // Done flag (round-2 pilot feedback): a card can be checked off without
+  // leaving its column — the column still shows where the work lives, the
+  // checkbox says it is finished. Purely additive; exports as a GFM task list.
+  done        Boolean   @default(false)
+  // Integer rank, 1024 gaps; cross-column move = one transaction (docs/02 §3).
+  position    Int
+  // Idempotent create: same client_ref within the board returns the existing card (docs/02 §3).
+  client_ref  String?
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt // last-write-wins tiebreaker, returned to clients
+
+  board    Board     @relation(fields: [board_id], references: [id], onDelete: Cascade)
+  column   Column    @relation(fields: [column_id], references: [id], onDelete: Cascade)
+  comments Comment[]
+
+  @@unique([board_id, client_ref])
+  @@index([board_id, column_id, position])
+  @@map("cards")
+}
+
+// Lightweight single text stream per card (w14). author_type is derived from the
+// credential server-side, never from client input. Cap 100/card app-enforced.
+model Comment {
+  id             String   @id @default(uuid())
+  card_id        String
+  card           Card     @relation(fields: [card_id], references: [id], onDelete: Cascade)
+  body           String   @db.VarChar(2000)
+  // "human" | "agent"
+  author_type    String
+  // Display name: username | member name | "anonymous" | agent-chosen label
+  author_label   String   @db.VarChar(64)
+  // Account behind the credential when one exists (nullable for anonymous share)
+  author_user_id String?
+  created_at     DateTime @default(now())
+
+  @@index([card_id, created_at])
+  @@map("card_comments")
+}
+
+// Account ↔ board row, created when a logged-in user opens the board link.
+// Level captured from the link mode at join time; creator can change/revoke
+// per connection (docs/01 §4.7). level ro|rw — owner's creator powers come from
+// boards.owner_id, not from this row.
+model Connection {
+  user_id    String
+  board_id   String
+  level      ShareMode
+  created_at DateTime  @default(now())
+
+  user  User  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, board_id])
+  @@index([board_id])
+  @@map("connections")
+}
+
+// Exactly ONE active (revoked_at IS NULL) key per account — regenerate revokes
+// the old row. key_hash = SHA-256 of "klui_" + 32 base62 chars; plaintext shown once.
+model AccountKey {
+  id           String    @id @default(uuid())
+  user_id      String
+  key_hash     String    @unique
+  // Last 4 plaintext chars for GET /me metadata (contract meSchema.key.last4).
+  // Not enough to reconstruct the key; the full secret stays SHA-256-hashed.
+  last4        String    @default("")
+  created_at   DateTime  @default(now())
+  last_used_at DateTime?
+  revoked_at   DateTime?
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("account_keys")
+}
+
+// Board-scoped agent credentials (round-4, audit P1 "safer agent operations").
+// klub_<32b62> plaintext tokens issued by the board creator; an agent holding
+// one reaches EXACTLY one board at its ro/rw level. REST-only by design — MCP
+// still requires the account key. Creator lists/revokes at /boards/:id/keys.
+model BoardKey {
+  id           String    @id @default(uuid())
+  board_id     String
+  user_id      String // the issuing creator (board owner)
+  key_hash     String    @unique
+  last4        String    @default("")
+  level        ShareMode @default(ro)
+  label        String?   @db.VarChar(64)
+  created_at   DateTime  @default(now())
+  last_used_at DateTime?
+  expires_at   DateTime?
+  revoked_at   DateTime?
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([board_id])
+  @@map("board_keys")
+}
+
+// Realtime event log powering SSE replay (Last-Event-ID) and bus fan-out.
+// CAPPED at 1000 rows per board (docs/02 §6) — pruning enforced app-level.
+// Event types (docs/02 §4): card.created|updated|moved|deleted,
+// comment.created|deleted, column.*, board.updated|archived|restored|purged,
+// presence, snapshot.required.
+model Event {
+  id            Int      @id @default(autoincrement()) // SSE Last-Event-ID ordering
+  board_id      String
+  type          String
+  payload       Json
+  // Attribution (wave 3): who caused this persisted event. NULL on legacy/system rows.
+  actor_kind    String?
+  actor_label   String?  @db.VarChar(64)
+  actor_user_id String?
+  created_at    DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade)
+
+  @@index([board_id, id])
+  @@map("events")
+}
+
+// Daily digest opt-in (wave 3). One row per account; OFF until the user enables it.
+// hour is a server-local hour (the container runs Europe/Paris).
+model DigestPref {
+  user_id        String    @id
+  enabled        Boolean   @default(false)
+  hour           Int       @default(8)
+  webhook_url    String?   @db.VarChar(2048)
+  last_digest_at DateTime?
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("user_digest_prefs")
+}

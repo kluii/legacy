@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: klui-db-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: klui
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: klui
+    ports:
+      - '5433:5432' # NOT 5432 — host may already run a default Postgres
+    volumes:
+      - klui_pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U klui -d klui']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  klui_pgdata_dev:
